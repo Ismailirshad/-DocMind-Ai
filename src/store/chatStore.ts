@@ -13,10 +13,11 @@ interface ChatStore {
   loadingOlder: boolean;
   hasMore: boolean;
   currentPage: number;
+  historyCurrentPage: number;
+  historyTotalPages: number;
   askAi: (question: string, documentId: string | null) => Promise<void>;
-  getChats: (documentId?: string | null, page?: number,
-    loadMore?: boolean,) => Promise<void>;
-  getHistory: () => Promise<void>;
+  getChats: (documentId?: string | null, page?: number, loadMore?: boolean) => Promise<void>;
+  getHistory: (page?: number, limit?: number) => Promise<void>;
 }
 export interface Message {
   _id: string;
@@ -57,6 +58,8 @@ interface IHistoryRes {
   chatCounts: number;
   history: History[];
   documentCounts: number;
+  historyCurrentPage: number;
+  historyTotalPages: number;
 }
 
 export const chatStore = create<ChatStore>((set) => ({
@@ -69,6 +72,8 @@ export const chatStore = create<ChatStore>((set) => ({
   loadingOlder: false,
   hasMore: true,
   currentPage: 1,
+  historyCurrentPage: 1,
+  historyTotalPages: 1,
 
   askAi: async (question, documentId) => {
     const tempId = crypto.randomUUID();
@@ -119,10 +124,10 @@ export const chatStore = create<ChatStore>((set) => ({
         messages: state.messages.map((message) =>
           message._id === tempId
             ? {
-              ...message,
-              isPending: false,
-              error: errorMessage,
-            }
+                ...message,
+                isPending: false,
+                error: errorMessage,
+              }
             : message,
         ),
       }));
@@ -139,9 +144,7 @@ export const chatStore = create<ChatStore>((set) => ({
         loading: false,
         loadingOlder: false,
 
-        messages: loadMore
-          ? [...res.data.messages, ...state.messages]
-          : res.data.messages,
+        messages: loadMore ? [...res.data.messages, ...state.messages] : res.data.messages,
 
         chatCount: res.data.messageCount,
         hasMore: res.data.hasMore,
@@ -159,17 +162,20 @@ export const chatStore = create<ChatStore>((set) => ({
       }
     }
   },
-  getHistory: async () => {
+  getHistory: async (page = 1, limit = 6) => {
     set({ loading: true });
     try {
       const res = await api.get<IHistoryRes>("/api/history", {
         withCredentials: true,
+        params: { page, limit },
       });
       set({
         loading: false,
         history: res.data.history,
         chatCount: res.data.chatCounts,
         documentsCount: res.data.documentCounts,
+        historyCurrentPage: res.data.historyCurrentPage,
+        historyTotalPages: res.data.historyTotalPages,
       });
     } catch (error) {
       set({ loading: false });

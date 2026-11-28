@@ -17,7 +17,7 @@ interface PopulatedDocument {
 interface ChatMessage {
   _id: mongoose.Types.ObjectId;
   user: mongoose.Types.ObjectId;
-  document?: PopulatedDocument | null
+  document?: PopulatedDocument | null;
   question: string;
   answer: string;
   createdAt: Date;
@@ -30,25 +30,27 @@ export async function GET(req: Request): Promise<Response> {
 
     const { searchParams } = new URL(req.url);
     const documentId = searchParams.get("documentId");
-    const page = parseInt(searchParams.get("page") || "1")
+    const page = parseInt(searchParams.get("page") || "1");
     const limit = 5;
-    const skip = (page - 1) * limit
-    const filter = documentId
-      ? { user: user._id, document: documentId }
-      : { user: user._id };
+    const skip = (page - 1) * limit;
+    const filter = documentId ? { user: user._id, document: documentId } : { user: user._id };
 
     const [messages, messageCount] = await Promise.all([
-      Chat.find(filter).populate<{ document: PopulatedDocument | null }>("document", "_id title").sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit),
+      Chat.find(filter)
+        .populate<{ document: PopulatedDocument | null }>("document", "_id title")
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(skip)
+        .limit(limit),
 
-      Chat.countDocuments(filter)
-    ])
+      Chat.countDocuments(filter),
+    ]);
 
     const response: GetChatsResponse = {
       messages: messages.reverse(),
       messageCount,
       hasMore: skip + messages.length < messageCount,
       currentPage: page,
-    }
+    };
     return Response.json(response, { status: 200 });
   } catch (error) {
     console.error("Error in fetching chats route:", error);

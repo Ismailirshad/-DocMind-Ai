@@ -5,6 +5,8 @@ export interface IUser {
   password?: string;
   googleId?: string | null;
   role: "user" | "admin";
+  resetPasswordOtp?: string | null;
+  resetPasswordOtpExpiry?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -40,13 +42,20 @@ const userSchema = new mongoose.Schema<IUser>(
       enum: ["user", "admin"],
       default: "user",
     },
+    resetPasswordOtp: {
+      type: String,
+      default: null,
+    },
+
+    resetPasswordOtpExpiry: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true },
 );
 
 userSchema.index({ createdAt: -1 });
-const User =
-  (mongoose.models.User as Model<IUser>) ||
-  mongoose.model<IUser>("User", userSchema);
+const User = (mongoose.models.User as Model<IUser>) || mongoose.model<IUser>("User", userSchema);
 
 export default User;

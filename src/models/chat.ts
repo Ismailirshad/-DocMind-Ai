@@ -2,11 +2,11 @@ import mongoose from "mongoose";
 import { Model } from "mongoose";
 
 export interface IChat {
-  user: mongoose.Types.ObjectId ;
-  document?: mongoose.Types.ObjectId ;
+  user: mongoose.Types.ObjectId;
+  document?: mongoose.Types.ObjectId;
   question: string;
   answer: string;
-  createdAt: Date; 
+  createdAt: Date;
   updatedAt: Date;
 }
 

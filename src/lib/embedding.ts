@@ -5,7 +5,7 @@ const EMBEDDING_DIMENSIONS = 768;
 
 type EmbeddingTask = "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY";
 
-export async function generateEmbedding( text: string, taskType: EmbeddingTask): Promise<number[]> {
+export async function generateEmbedding(text: string, taskType: EmbeddingTask): Promise<number[]> {
   // 1. Validate the input
   const cleanedText = text.trim();
 

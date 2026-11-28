@@ -20,14 +20,10 @@ const ChatMessage = memo(function ChatMessage({ message }: ChatMessageProps) {
       <div className="flex justify-end">
         <div className="flex max-w-2xl flex-col items-end">
           {message?.document?.title && (
-            <span className="mb-1 text-xs text-zinc-400">
-              📄 {message.document.title}
-            </span>
+            <span className="mb-1 text-xs text-zinc-400">📄 {message.document.title}</span>
           )}
 
-          <div className="rounded-2xl bg-blue-600 px-5 py-4 text-white">
-            {message.question}
-          </div>
+          <div className="rounded-2xl bg-blue-600 px-5 py-4 text-white">{message.question}</div>
         </div>
       </div>
 
@@ -40,9 +36,7 @@ const ChatMessage = memo(function ChatMessage({ message }: ChatMessageProps) {
               Thinking...
             </div>
           ) : message.error ? (
-            <p className="text-red-500">
-              Failed to generate response: {message.error}
-            </p>
+            <p className="text-red-500">Failed to generate response: {message.error}</p>
           ) : (
             <AIResponse content={message.answer} />
           )}

@@ -1,4 +1,3 @@
-
 import mongoose, { Model } from "mongoose";
 
 export interface IDocumentChunk {
@@ -51,13 +50,10 @@ const documentChunkSchema = new mongoose.Schema<IDocumentChunk>(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
-documentChunkSchema.index(
-  { document: 1, chunkIndex: 1 },
-  { unique: true }
-);
+documentChunkSchema.index({ document: 1, chunkIndex: 1 }, { unique: true });
 
 const DocumentChunk =
   (mongoose.models.DocumentChunk as Model<IDocumentChunk>) ||

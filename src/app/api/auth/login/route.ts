@@ -5,21 +5,27 @@ import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import { JwtPayload } from "@/lib/auth";
+import { protectRateLimit } from "@/lib/protectRateLimit";
+import { loginLimiter } from "@/lib/ratelimit";
 
-interface ILoginData{ 
+interface ILoginData {
   email: string;
   password: string;
 }
 export async function POST(req: Request) {
   try {
+    //Checking the rate limit for the login endpoint
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+
+    const blocked = await protectRateLimit(loginLimiter, ip);
+
+    if (blocked) return blocked;
+
     const body: ILoginData = await req.json();
     const { email, password } = body;
 
     if (!email || !password) {
-      return Response.json(
-        { message: "All fields are required" },
-        { status: 400 },
-      );
+      return Response.json({ message: "All fields are required" }, { status: 400 });
     }
     await connectDB();
 
@@ -30,17 +36,11 @@ export async function POST(req: Request) {
     // Checks user already loggedIn or not ?
     if (existingRefreshToken) {
       try {
-        const decoded = jwt.verify(
-          existingRefreshToken,
-          process.env.REFRESH_SECRET!,
-        ) as JwtPayload;
+        const decoded = jwt.verify(existingRefreshToken, process.env.REFRESH_SECRET!) as JwtPayload;
 
         const existUser = await User.findById(decoded.id);
         if (existUser && existUser.email == email) {
-          return Response.json(
-            { message: "User already logged In" },
-            { status: 409 },
-          );
+          return Response.json({ message: "User already logged In" }, { status: 409 });
         }
       } catch (error) {
         console.log("Invalid or expired token", error);
@@ -52,10 +52,7 @@ export async function POST(req: Request) {
       return Response.json({ message: "User not exist" }, { status: 404 });
     }
     if (!user.password) {
-      return Response.json(
-        { message: "This account uses google login" },
-        { status: 404 },
-      );
+      return Response.json({ message: "This account uses google login" }, { status: 404 });
     }
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
@@ -66,13 +63,9 @@ export async function POST(req: Request) {
       expiresIn: "15m",
     });
 
-    const refreshToken = jwt.sign(
-      { id: user._id },
-      process.env.REFRESH_SECRET!,
-      {
-        expiresIn: "7d",
-      },
-    );
+    const refreshToken = jwt.sign({ id: user._id }, process.env.REFRESH_SECRET!, {
+      expiresIn: "7d",
+    });
 
     const res = NextResponse.json(
       {
@@ -96,9 +89,6 @@ export async function POST(req: Request) {
 
     return res;
   } catch (error) {
-    return Response.json(
-      { message: "User login failed", error },
-      { status: 500 },
-    );
+    return Response.json({ message: "User login failed", error }, { status: 500 });
   }
 }

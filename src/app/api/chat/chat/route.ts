@@ -2,6 +2,8 @@ import { protectRoute } from "@/lib/auth";
 import connectDB from "@/lib/db";
 import { generateEmbedding } from "@/lib/embedding";
 import ai from "@/lib/gemini";
+import { protectRateLimit } from "@/lib/protectRateLimit";
+import { chatLimiter } from "@/lib/ratelimit";
 import Chat from "@/models/chat";
 import Document from "@/models/Document";
 import DocumentChunk from "@/models/DocumentChunk";
@@ -20,6 +22,13 @@ interface RetrievedChunk {
 
 export async function POST(req: Request): Promise<Response> {
   try {
+    //Checking the rate limit for the login endpoint
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+
+    const blocked = await protectRateLimit(chatLimiter, ip);
+
+    if (blocked) return blocked;
+
     await connectDB();
     const user = await protectRoute(req);
     const body: ChatBody = await req.json();
@@ -36,10 +45,7 @@ export async function POST(req: Request): Promise<Response> {
     if (documentId && !mongoose.Types.ObjectId.isValid(documentId)) {
       const documents = await Document.exists({ user: user._id });
       if (!documents) {
-        return Response.json(
-          { message: "No uploaded documents found." },
-          { status: 404 },
-        );
+        return Response.json({ message: "No uploaded documents found." }, { status: 404 });
       }
     }
 
@@ -50,23 +56,21 @@ export async function POST(req: Request): Promise<Response> {
     });
 
     if (!document) {
-      return Response.json(
-        { message: "Document not found" },
-        { status: 404 },
-      );
+      return Response.json({ message: "Document not found" }, { status: 404 });
     }
 
+    const questionEmbedding = await generateEmbedding(question, "RETRIEVAL_QUERY");
 
-    const questionEmbedding = await generateEmbedding(question, "RETRIEVAL_QUERY",)
-
-    const vectorFilter = documentId ? {
-      $and: [
-        { user: { $eq: user._id } },
-        { document: { $eq: new mongoose.Types.ObjectId(documentId), }, },
-      ]
-    } : {
-      user: { $eq: user._id },
-    }
+    const vectorFilter = documentId
+      ? {
+          $and: [
+            { user: { $eq: user._id } },
+            { document: { $eq: new mongoose.Types.ObjectId(documentId) } },
+          ],
+        }
+      : {
+          user: { $eq: user._id },
+        };
 
     const relevantChunks = await DocumentChunk.aggregate<RetrievedChunk>([
       {
@@ -86,8 +90,8 @@ export async function POST(req: Request): Promise<Response> {
           chunkIndex: 1,
           score: { $meta: "vectorSearchScore" },
         },
-      }
-    ])
+      },
+    ]);
 
     if (!relevantChunks.length) {
       return Response.json(
@@ -98,10 +102,7 @@ export async function POST(req: Request): Promise<Response> {
 
     // 4. Combine the retrieved chunks into context for Gemini.
     const context = relevantChunks
-      .map(
-        (chunk, index) =>
-          `Relevant section ${index + 1}:\n${chunk.content}`,
-      )
+      .map((chunk, index) => `Relevant section ${index + 1}:\n${chunk.content}`)
       .join("\n\n");
 
     // 5. Ask Gemini to answer using the retrieved context.

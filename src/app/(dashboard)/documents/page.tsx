@@ -1,5 +1,6 @@
 "use client";
 import Documents from "@/components/Documents";
+import Pagination from "@/components/Pagination";
 import DocumentsSkeleton from "@/components/skeltones/DocumentsSkeleton";
 import { chatStore } from "@/store/chatStore";
 import { documentStore } from "@/store/documentStore";
@@ -33,15 +34,19 @@ export default function DocumentsPage() {
     documents,
     indexedPages,
     categories,
+    currentPage,
+    totalPages,
   } = documentStore();
   const { chatCount } = chatStore();
   const { user, loading: userLoading } = userStore();
 
   const router = useRouter();
 
+  const LIMIT = 6;
+
   useEffect(() => {
     if (!userLoading && user) {
-      fetchDocuments();
+      fetchDocuments(1, LIMIT);
     }
   }, [userLoading, user, fetchDocuments]);
 
@@ -81,7 +86,7 @@ export default function DocumentsPage() {
 
   if (loading) return <DocumentsSkeleton />;
   return (
-    <main className="min-h-screen w-full max-w-7xl px-6 py-6 mx-auto text-white text-sm bg-black md:text-base lg:px-8">
+    <main className="mx-auto min-h-screen w-full max-w-7xl bg-black px-6 py-6 text-sm text-white md:text-base lg:px-8">
       {/* Header */}
       <div className="mb-10 px-10 sm:px-18 lg:px-0">
         <h1 className="text-2xl font-bold sm:text-4xl">Documents</h1>
@@ -91,25 +96,21 @@ export default function DocumentsPage() {
       </div>
 
       {/* Search */}
-      <div className="w-full max-w-2xl mb-8 relative">
-        <span className="text-zinc-500 absolute left-4 top-1/2 -translate-y-1/2">
-          🔍
-        </span>
+      <div className="relative mb-8 w-full max-w-2xl">
+        <span className="absolute top-1/2 left-4 -translate-y-1/2 text-zinc-500">🔍</span>
 
         <input
           type="text"
           value={searchDoc}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-            setSearchDoc(e.target.value)
-          }
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchDoc(e.target.value)}
           placeholder="Search documents..."
-          className="w-full pl-12 pr-4 py-3 text-sm bg-zinc-900 border border-zinc-800 rounded-xl outline-none focus:border-blue-500 sm:py-4 md:text-base"
+          className="w-full rounded-xl border border-zinc-800 bg-zinc-900 py-3 pr-4 pl-12 text-sm outline-none focus:border-blue-500 sm:py-4 md:text-base"
         />
       </div>
 
       {!searchDoc && (
         <>
-          <div className="p-4 mb-10 bg-zinc-950 border-2 border-dashed border-zinc-700 rounded-3xl hover:border-blue-500 transition sm:p-6 lg:p-8">
+          <div className="mb-10 rounded-3xl border-2 border-dashed border-zinc-700 bg-zinc-950 p-4 transition hover:border-blue-500 sm:p-6 lg:p-8">
             <input
               id="pdf-upload"
               type="file"
@@ -125,28 +126,24 @@ export default function DocumentsPage() {
 
             <label
               htmlFor="pdf-upload"
-              className="flex flex-col mt-8 px-4 py-10 bg-zinc-900/60 rounded-2xl border-2 border-dashed border-zinc-700 cursor-pointer items-center justify-center transition hover:border-blue-500 hover:bg-zinc-900"
+              className="mt-8 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-zinc-700 bg-zinc-900/60 px-4 py-10 transition hover:border-blue-500 hover:bg-zinc-900"
             >
-              <div className="flex h-16 w-16 text-blue-500 bg-blue-600/15 rounded-2xl items-center justify-center">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-600/15 text-blue-500">
                 <LuFileUp size={34} />
               </div>
 
-              <h3 className="mt-4 text-lg font-semibold">
-                Click to upload PDF
-              </h3>
+              <h3 className="mt-4 text-lg font-semibold">Click to upload PDF</h3>
 
-              <p className="mt-1 text-sm text-zinc-400">
-                Drag & drop or browse your files
-              </p>
+              <p className="mt-1 text-sm text-zinc-400">Drag & drop or browse your files</p>
 
-              <span className="mt-3 px-4 py-1 text-xs text-zinc-400 bg-zinc-800 rounded-full">
+              <span className="mt-3 rounded-full bg-zinc-800 px-4 py-1 text-xs text-zinc-400">
                 PDF only
               </span>
             </label>
 
             {/* Selected File */}
             {documentData.file && (
-              <div className="flex mt-4 items-center justify-center gap-3">
+              <div className="mt-4 flex items-center justify-center gap-3">
                 <span className="text-2xl">📄</span>
 
                 <div>
@@ -160,149 +157,104 @@ export default function DocumentsPage() {
             )}
 
             {/* Form Row */}
-            <div className="grid grid-cols-1 max-w-2xl py-4 mx-auto gap-4 lg:grid-cols-2 xl:grid-cols-3">
-              <input
-                type="text"
-                placeholder="Document Title"
-                value={documentData.title}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  setDocumentData({
-                    ...documentData,
-                    title: e.target.value,
-                  })
-                }
-                className="w-64 mx-auto px-4 py-3 bg-zinc-900 border border-zinc-700 rounded-xl outline-none focus:border-blue-500 lg:w-auto"
-              />
-
-              {!showNewCategory && (
-                <select
-                  value={documentData.category}
-                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
-                    if (e.target.value === "custom") {
-                      setShowNewCategory(true);
-
-                      setDocumentData({
-                        ...documentData,
-                        category: "",
-                      });
-                      return;
-                    }
-                    setDocumentData({
-                      ...documentData,
-                      category: e.target.value,
-                    });
-                  }}
-                  className="w-64 mx-auto px-4 py-3 bg-zinc-900 border border-zinc-700 rounded-xl outline-none focus:border-blue-500 lg:w-auto"
-                >
-                  <option value="">Category</option>
-                  {categories.map((category) => (
-                    <option key={category} value={category}>
-                      {category}
-                    </option>
-                  ))}
-
-                  <option value="custom">+ New Category</option>
-                </select>
-              )}
-              {showNewCategory && (
+            <div className="mx-auto w-full max-w-2xl p-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {/* Document Title */}
                 <input
-                  value={documentData.category}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setDocumentData({
-                      ...documentData,
-                      category: e.target.value,
-                    })
+                  type="text"
+                  placeholder="Document Title"
+                  value={documentData.title}
+                  onChange={(e) =>
+                    setDocumentData((prev) => ({
+                      ...prev,
+                      title: e.target.value,
+                    }))
                   }
-                  placeholder="Category Name"
-                  className="w-64 mx-auto px-4 py-3 bg-zinc-900 border border-zinc-700 rounded-xl outline-none focus:border-blue-500"
+                  className="w-full min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-3 outline-none focus:border-blue-500"
                 />
-              )}
 
-              <button
-                onClick={handleUpload}
-                disabled={uploading}
-                className="w-64 mx-auto px-6 py-3 font-medium bg-blue-600 rounded-xl hover:bg-blue-700 disabled:bg-zinc-700 transition md:col-span-2 lg:w-auto xl:col-span-1"
-              >
-                {uploading ? "⏳ Uploading..." : "Upload"}
-              </button>
+                {/* Existing Category Select */}
+                {!showNewCategory && (
+                  <select
+                    value={documentData.category}
+                    onChange={(e) => {
+                      if (e.target.value === "custom") {
+                        setShowNewCategory(true);
+
+                        setDocumentData((prev) => ({
+                          ...prev,
+                          category: "",
+                        }));
+                        return;
+                      }
+
+                      setDocumentData((prev) => ({
+                        ...prev,
+                        category: e.target.value,
+                      }));
+                    }}
+                    className="w-full min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-3 outline-none focus:border-blue-500"
+                  >
+                    <option value="">Category</option>
+
+                    {categories.map((category) => (
+                      <option key={category} value={category}>
+                        {category}
+                      </option>
+                    ))}
+
+                    <option value="custom">+ New Category</option>
+                  </select>
+                )}
+
+                {/* New Category Input */}
+                {showNewCategory && (
+                  <input
+                    type="text"
+                    value={documentData.category}
+                    onChange={(e) =>
+                      setDocumentData((prev) => ({
+                        ...prev,
+                        category: e.target.value,
+                      }))
+                    }
+                    placeholder="Category Name"
+                    autoFocus
+                    className="w-full min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-3 outline-none focus:border-blue-500"
+                  />
+                )}
+
+                {/* Existing Upload Button */}
+                <button
+                  onClick={handleUpload}
+                  disabled={uploading}
+                  className="col-span-full w-full max-w-[250px] justify-self-center rounded-xl bg-blue-600 px-4 py-3 text-white hover:bg-blue-700 disabled:opacity-50"
+                >
+                  {uploading ? "Uploading..." : "Upload"}
+                </button>
+              </div>
             </div>
           </div>
 
-          <div
-            className="
-    grid
-    grid-cols-1
-    sm:grid-cols-3
-    gap-4
-    sm:gap-5
-    lg:gap-6
-    mx-auto
-    mb-10
-  "
-          >
+          <div className="mx-auto mb-10 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5 lg:gap-6">
             {/* Documents */}
-            <div
-              className="
-      group relative overflow-hidden
-      rounded-2xl
-      border border-zinc-800/80
-      bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950
-      p-5 sm:p-6
-      shadow-lg shadow-black/10
-      transition-all duration-300
-      hover:-translate-y-1
-      hover:border-blue-500/40
-      hover:shadow-xl hover:shadow-blue-500/5
-    "
-            >
+            <div className="group relative overflow-hidden rounded-2xl border border-zinc-800/80 bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950 p-5 shadow-lg shadow-black/10 transition-all duration-300 hover:-translate-y-1 hover:border-blue-500/40 hover:shadow-xl hover:shadow-blue-500/5 sm:p-6">
               {/* Glow */}
-              <div
-                className="
-        pointer-events-none absolute
-        -right-10 -top-10
-        h-28 w-28
-        rounded-full
-        bg-blue-500/10
-        blur-3xl
-        transition-all duration-500
-        group-hover:bg-blue-500/20
-      "
-              />
+              <div className="pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-blue-500/10 blur-3xl transition-all duration-500 group-hover:bg-blue-500/20" />
 
               <div className="relative flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-zinc-400">Documents</p>
 
-                  <h2
-                    className="
-            mt-2
-            text-3xl sm:text-4xl
-            font-bold
-            tracking-tight
-            text-zinc-100
-          "
-                  >
+                  <h2 className="mt-2 text-3xl font-bold tracking-tight text-zinc-100 sm:text-4xl">
                     {documentCount}
                   </h2>
 
-                  <p className="mt-1 text-xs text-zinc-500">
-                    Uploaded documents
-                  </p>
+                  <p className="mt-1 text-xs text-zinc-500">Uploaded documents</p>
                 </div>
 
                 {/* Icon */}
-                <div
-                  className="
-          flex h-12 w-12 sm:h-14 sm:w-14
-          items-center justify-center
-          rounded-xl
-          border border-blue-500/20
-          bg-blue-500/10
-          text-blue-400
-          transition-transform duration-300
-          group-hover:scale-105
-        "
-                >
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/10 text-blue-400 transition-transform duration-300 group-hover:scale-105 sm:h-14 sm:w-14">
                   <svg
                     className="h-6 w-6 sm:h-7 sm:w-7"
                     fill="none"
@@ -330,70 +282,23 @@ export default function DocumentsPage() {
             </div>
 
             {/* Pages Indexed */}
-            <div
-              className="
-      group relative overflow-hidden
-      rounded-2xl
-      border border-zinc-800/80
-      bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950
-      p-5 sm:p-6
-      shadow-lg shadow-black/10
-      transition-all duration-300
-      hover:-translate-y-1
-      hover:border-emerald-500/40
-      hover:shadow-xl hover:shadow-emerald-500/5
-    "
-            >
+            <div className="group relative overflow-hidden rounded-2xl border border-zinc-800/80 bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950 p-5 shadow-lg shadow-black/10 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-500/40 hover:shadow-xl hover:shadow-emerald-500/5 sm:p-6">
               {/* Glow */}
-              <div
-                className="
-        pointer-events-none absolute
-        -right-10 -top-10
-        h-28 w-28
-        rounded-full
-        bg-emerald-500/10
-        blur-3xl
-        transition-all duration-500
-        group-hover:bg-emerald-500/20
-      "
-              />
+              <div className="pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-emerald-500/10 blur-3xl transition-all duration-500 group-hover:bg-emerald-500/20" />
 
               <div className="relative flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-zinc-400">
-                    Pages Indexed
-                  </p>
+                  <p className="text-sm font-medium text-zinc-400">Pages Indexed</p>
 
-                  <h2
-                    className="
-            mt-2
-            text-3xl sm:text-4xl
-            font-bold
-            tracking-tight
-            text-zinc-100
-          "
-                  >
+                  <h2 className="mt-2 text-3xl font-bold tracking-tight text-zinc-100 sm:text-4xl">
                     {indexedPages}
                   </h2>
 
-                  <p className="mt-1 text-xs text-zinc-500">
-                    Pages processed by AI
-                  </p>
+                  <p className="mt-1 text-xs text-zinc-500">Pages processed by AI</p>
                 </div>
 
                 {/* Icon */}
-                <div
-                  className="
-          flex h-12 w-12 sm:h-14 sm:w-14
-          items-center justify-center
-          rounded-xl
-          border border-emerald-500/20
-          bg-emerald-500/10
-          text-emerald-400
-          transition-transform duration-300
-          group-hover:scale-105
-        "
-                >
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-400 transition-transform duration-300 group-hover:scale-105 sm:h-14 sm:w-14">
                   <svg
                     className="h-6 w-6 sm:h-7 sm:w-7"
                     fill="none"
@@ -421,68 +326,23 @@ export default function DocumentsPage() {
             </div>
 
             {/* AI Chats */}
-            <div
-              className="
-      group relative overflow-hidden
-      rounded-2xl
-      border border-zinc-800/80
-      bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950
-      p-5 sm:p-6
-      shadow-lg shadow-black/10
-      transition-all duration-300
-      hover:-translate-y-1
-      hover:border-violet-500/40
-      hover:shadow-xl hover:shadow-violet-500/5
-    "
-            >
+            <div className="group relative overflow-hidden rounded-2xl border border-zinc-800/80 bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950 p-5 shadow-lg shadow-black/10 transition-all duration-300 hover:-translate-y-1 hover:border-violet-500/40 hover:shadow-xl hover:shadow-violet-500/5 sm:p-6">
               {/* Glow */}
-              <div
-                className="
-        pointer-events-none absolute
-        -right-10 -top-10
-        h-28 w-28
-        rounded-full
-        bg-violet-500/10
-        blur-3xl
-        transition-all duration-500
-        group-hover:bg-violet-500/20
-      "
-              />
+              <div className="pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-violet-500/10 blur-3xl transition-all duration-500 group-hover:bg-violet-500/20" />
 
               <div className="relative flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-zinc-400">AI Chats</p>
 
-                  <h2
-                    className="
-            mt-2
-            text-3xl sm:text-4xl
-            font-bold
-            tracking-tight
-            text-zinc-100
-          "
-                  >
+                  <h2 className="mt-2 text-3xl font-bold tracking-tight text-zinc-100 sm:text-4xl">
                     {chatCount}
                   </h2>
 
-                  <p className="mt-1 text-xs text-zinc-500">
-                    Conversations with AI
-                  </p>
+                  <p className="mt-1 text-xs text-zinc-500">Conversations with AI</p>
                 </div>
 
                 {/* Icon */}
-                <div
-                  className="
-          flex h-12 w-12 sm:h-14 sm:w-14
-          items-center justify-center
-          rounded-xl
-          border border-violet-500/20
-          bg-violet-500/10
-          text-violet-400
-          transition-transform duration-300
-          group-hover:scale-105
-        "
-                >
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-violet-500/20 bg-violet-500/10 text-violet-400 transition-transform duration-300 group-hover:scale-105 sm:h-14 sm:w-14">
                   <svg
                     className="h-6 w-6 sm:h-7 sm:w-7"
                     fill="none"
@@ -513,20 +373,20 @@ export default function DocumentsPage() {
 
       {/* Documents */}
       <div>
-        <div className="flex mb-5 items-center justify-between">
+        <div className="mb-5 flex items-center justify-between">
           <h2 className="text-2xl font-semibold">Recent Documents</h2>
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2 md:grid-cols-3">
           {!loading && displayDocuments.length === 0 ? (
-            <div className="flex flex-col py-16 bg-zinc-900 border border-zinc-800 rounded-2xl col-span-full items-center justify-center">
+            <div className="col-span-full flex flex-col items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-900 py-16">
               <div className="mb-4 text-6xl">🔍</div>
 
               <h2 className="text-2xl font-semibold">
                 {searchDoc ? "No documents found" : "No documents yet"}
               </h2>
 
-              <p className="mt-2 text-zinc-400 text-center">
+              <p className="mt-2 text-center text-zinc-400">
                 {searchDoc
                   ? `No documents match "${searchDoc}".`
                   : "Upload your first PDF document to get started."}
@@ -536,6 +396,11 @@ export default function DocumentsPage() {
             displayDocuments.map((doc) => <Documents key={doc._id} doc={doc} />)
           )}
         </div>
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={(page) => fetchDocuments(page, LIMIT)}
+        />
       </div>
     </main>
   );

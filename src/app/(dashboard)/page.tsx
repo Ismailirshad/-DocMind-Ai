@@ -7,9 +7,18 @@ import { documentStore } from "@/store/documentStore";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import { motion } from "motion/react";
 
 export default function ChatPage() {
-  const { askAi, sending, getChats, messages, currentPage, hasMore, loadingOlder, } = chatStore();
+  const {
+    askAi,
+    sending,
+    getChats,
+    messages,
+    currentPage,
+    hasMore,
+    loadingOlder,
+  } = chatStore();
   const { fetchDocuments, documents, loading } = documentStore();
   const [text, setText] = useState("");
   const [switchingDocument, setSwitchingDocument] = useState(false);
@@ -64,7 +73,13 @@ export default function ChatPage() {
     }
   };
 
-  const handleDefaultQuestion = async ({question,e,}: { question: string; e: React.MouseEvent<HTMLButtonElement>}) => {
+  const handleDefaultQuestion = async ({
+    question,
+    e,
+  }: {
+    question: string;
+    e: React.MouseEvent<HTMLButtonElement>;
+  }) => {
     e.preventDefault();
     await SendChat(question);
   };
@@ -76,7 +91,7 @@ export default function ChatPage() {
       return;
     }
 
-    // Check whether the user has reached the top.
+    // Checking whether the user has reached the top.
     if (container.scrollTop <= 50) {
       const previousScrollHeight = container.scrollHeight;
       const previousScrollTop = container.scrollTop;
@@ -105,7 +120,6 @@ export default function ChatPage() {
     }
   }, [chatHistoryLoading]);
 
-
   useEffect(() => {
     const lastMessage = messages[messages.length - 1];
 
@@ -118,12 +132,14 @@ export default function ChatPage() {
 
   if (loading) return <ChatSkeleton />;
   return (
-    <main className="flex flex-col h-screen mx-auto text-white text-sm sm:px-6 md:text-base lg:px-8">
+    <main
+      className="mx-auto flex h-screen flex-col text-sm text-white sm:px-6 md:text-base lg:px-8"
+    >
       {/* Header */}
-      <div className="px-18 py-4 border-b border-zinc-800 lg:px-0">
+      <div className="border-b border-zinc-800 px-18 py-4 lg:px-0">
         <h1 className="text-xl font-bold md:text-2xl">AI Document Assistant</h1>
 
-        <p className="text-zinc-400 text-xs md:text-sm">
+        <p className="text-xs text-zinc-400 md:text-sm">
           Ask questions, summarize, and explore your documents.
         </p>
       </div>
@@ -132,7 +148,8 @@ export default function ChatPage() {
       <div
         ref={chatContainerRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto px-5">
+        className="flex-1 overflow-y-auto px-5"
+      >
         {chatHistoryLoading ? (
           <ChatSkeleton />
         ) : documents.length === 0 && !loading ? (
@@ -148,15 +165,21 @@ export default function ChatPage() {
 
               <button
                 onClick={() => router.push("/documents")}
-                className="mt-8 px-6 py-3 bg-blue-600 rounded-xl hover:bg-blue-700 transition"
+                className="mt-8 rounded-xl bg-blue-600 px-6 py-3 transition hover:bg-blue-700"
               >
                 Upload Document
               </button>
             </div>
           </div>
         ) : messages?.length > 0 ? (
-          <div className="max-w-4xl mx-auto px-6 py-8 space-y-6">
+          <motion.div
+            initial={{ opacity: 0, y: 50 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
 
+            className="mx-auto max-w-4xl space-y-6 px-6 py-8"
+          >
             {loadingOlder && (
               <p className="py-3 text-center text-xs text-zinc-400">
                 Loading older messages...
@@ -166,8 +189,7 @@ export default function ChatPage() {
             {messages.map((message) => (
               <ChatMessage key={message._id} message={message} />
             ))}
-
-          </div>
+          </motion.div>
         ) : (
           <div className="flex h-full items-center justify-center">
             <div className="max-w-lg text-center">
@@ -179,7 +201,7 @@ export default function ChatPage() {
                 Upload or select a document and ask questions about it.
               </p>
 
-              <div className="grid mt-8 gap-3">
+              <div className="mt-8 grid gap-3">
                 <button
                   onClick={(e) =>
                     handleDefaultQuestion({
@@ -187,7 +209,7 @@ export default function ChatPage() {
                       e,
                     })
                   }
-                  className="p-4 bg-zinc-900 border border-zinc-800 rounded-xl"
+                  className="rounded-xl border border-zinc-800 bg-zinc-900 p-4"
                 >
                   📄 Summarize this document
                 </button>
@@ -199,7 +221,7 @@ export default function ChatPage() {
                       e,
                     })
                   }
-                  className="p-4 bg-zinc-900 border border-zinc-800 rounded-xl"
+                  className="rounded-xl border border-zinc-800 bg-zinc-900 p-4"
                 >
                   🔍 Find important points
                 </button>
@@ -213,8 +235,8 @@ export default function ChatPage() {
 
       {/* Input */}
       {documents.length !== 0 && (
-        <div className="p-5 sticky bottom-0 border-none bg-transparent"> 
-          <div className="max-w-4xl mx-auto p-4 bg-zinc-900 border border-zinc-800 rounded-2xl">
+        <div className="sticky bottom-0 border-none bg-transparent p-5">
+          <div className="mx-auto max-w-4xl rounded-2xl border border-zinc-800 bg-zinc-900 p-4">
             <form onSubmit={handleSendChat}>
               {/* Document Select */}
               <select
@@ -222,7 +244,7 @@ export default function ChatPage() {
                 onChange={(e) => {
                   setSelectDoc(e.target.value);
                 }}
-                className="w-full px-3 py-1.5 text-sm bg-zinc-800 border border-zinc-700 rounded-lg outline-none focus:border-blue-500 sm:px-4 sm:py-3 sm:text-base"
+                className="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-sm outline-none focus:border-blue-500 sm:px-4 sm:py-3 sm:text-base"
               >
                 <option value="">
                   {switchingDocument
@@ -237,29 +259,27 @@ export default function ChatPage() {
               </select>
 
               {/* Message */}
-              <div className="flex mt-2 items-end gap-3">
+              <div className="mt-2 flex items-end gap-3">
                 <textarea
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   onKeyDown={handleKeyDown}
                   rows={2}
                   placeholder="Ask anything about your document..."
-                  className="flex-1 bg-transparent resize-none outline-none placeholder:text-zinc-500"
+                  className="flex-1 resize-none bg-transparent outline-none placeholder:text-zinc-500"
                 />
 
                 <button
                   type="submit"
                   disabled={sending}
-                  className={
-                    `px-6 py-1 ${sending ? "bg-gray-500" : "bg-blue-600"} rounded-xl hover:bg-blue-700 transition`
-                  }
+                  className={`px-6 py-1 ${sending ? "bg-gray-500" : "bg-blue-600"} rounded-xl transition hover:bg-blue-700`}
                 >
                   Ask
                 </button>
               </div>
             </form>
 
-            <div className="flex mt-3 text-xs text-zinc-500 justify-between">
+            <div className="mt-3 flex justify-between text-xs text-zinc-500">
               <span>AI responses may not always be accurate.</span>
               <span>Enter ↵ to send</span>
             </div>

@@ -17,6 +17,8 @@ interface GetDocumentsResponse {
   docCounts: number;
   indexedPages: number;
   categories: string[];
+  currentPage: number;
+  totalPages: number;
 }
 
 export async function GET(req: Request): Promise<Response> {
@@ -24,37 +26,37 @@ export async function GET(req: Request): Promise<Response> {
     await connectDB();
     const user = await protectRoute(req);
 
-    const documents = await Document.find({ user: user._id })
-      .select("_id title pageCount createdAt pdfUrl category")
-      .sort({ createdAt: -1 })
-      .lean();
+    const { searchParams } = new URL(req.url);
 
-    const docCounts = documents.length;
+    const page = Math.max(1, Number(searchParams.get("page")) || 1);
+    const limit = Math.max(1, Number(searchParams.get("limit")) || 6);
+    const skip = (page - 1) * limit;
 
-    const indexedPages = documents.reduce(
-      (total, doc) => total + (doc.pageCount ?? 0),
-      0
-    );
+    const [documents, totalDocuments] = await Promise.all([
+      Document.find({ user: user._id })
+        .select("_id title pageCount createdAt pdfUrl category")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
 
-    const categories = [
-      ...new Set(
-        documents
-          .map((doc) => doc.category)
-          .filter(Boolean)
-      ),
-    ];
+      Document.countDocuments({ user: user._id }),
+    ]);
+
+    const indexedPages = documents.reduce((total, doc) => total + (doc.pageCount ?? 0), 0);
+
+    const categories = [...new Set(documents.map((doc) => doc.category).filter(Boolean))];
 
     const response: GetDocumentsResponse = {
       documents,
-      docCounts: docCounts,
-      indexedPages: indexedPages,
-      categories: categories,
-    }
+      docCounts: totalDocuments,
+      indexedPages,
+      categories,
+      currentPage: page,
+      totalPages: Math.ceil(totalDocuments / limit),
+    };
 
-    return Response.json(
-      response,
-      { status: 200 },
-    );
+    return Response.json(response, { status: 200 });
   } catch (error) {
     console.error("Error in fetching document route", error);
     if (error instanceof Error) {

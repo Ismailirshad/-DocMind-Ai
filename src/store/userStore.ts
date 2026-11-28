@@ -14,7 +14,18 @@ interface userStore {
   logout: () => Promise<void>;
   refresh: () => Promise<boolean>;
   profile: () => Promise<void>;
+  sendForgotPasswordOtp: (email: string) => Promise<any>;
+  verifyForgotPasswordOtp: (
+    email: string,
+    otp: string
+  ) => Promise<any>;
+  resetForgotPassword: (
+    email: string,
+    otp: string,
+    newPassword: string
+  ) => Promise<any>;
 }
+
 interface SignupData {
   name: string;
   email: string;
@@ -134,7 +145,6 @@ export const userStore = create<userStore>((set) => ({
         accessToken: null,
       });
       if (axios.isAxiosError(error)) {
-        // toast.error(error.response?.data?.message);
         console.log(error.response?.data?.message, "error in checking profile");
       } else {
         console.error("Failed to check profile", error);
@@ -166,6 +176,75 @@ export const userStore = create<userStore>((set) => ({
       }
 
       return false;
+    }
+  },
+  // STEP 1: Send OTP
+  sendForgotPasswordOtp: async (email: string) => {
+    try {
+      const res = await api.post(
+        "/api/auth/forgotPassword",
+        { email },
+        { withCredentials: true }
+      );
+
+      return {
+        success: true,
+        message: res.data.message,
+      };
+    } catch (error: any) {
+      return {
+        success: false,
+        message:
+          error.response?.data?.message || "Unable to send verification code.",
+      };
+    }
+  },
+
+  // STEP 2: Verify OTP
+  verifyForgotPasswordOtp: async (email: string, otp: string) => {
+    try {
+      const res = await api.post(
+        "/api/auth/forgotPassword/verifyOtp",
+        { email, otp },
+        { withCredentials: true }
+      );
+
+      return {
+        success: true,
+        message: res.data.message,
+      };
+    } catch (error: any) {
+      return {
+        success: false,
+        message:
+          error.response?.data?.message || "Invalid or expired verification code.",
+      };
+    }
+  },
+
+  // STEP 3: Reset password
+  resetForgotPassword: async (
+    email: string,
+    otp: string,
+    newPassword: string
+  ) => {
+    try {
+      const res = await api.post(
+        "/api/auth/forgotPassword/resetPassword",
+        { email, otp, newPassword },
+        { withCredentials: true }
+      );
+
+      return {
+        success: true,
+        message: res.data.message,
+      };
+    } catch (error: any) {
+      return {
+        success: false,
+        message:
+          error.response?.data?.message || "Unable to reset password.",
+      };
     }
   },
 }));

@@ -1,5 +1,7 @@
 import { protectRoute } from "@/lib/auth";
 import connectDB from "@/lib/db";
+import { protectRateLimit } from "@/lib/protectRateLimit";
+import { historyLimiter } from "@/lib/ratelimit";
 import Chat from "@/models/chat";
 import Document from "@/models/Document";
 import { Types } from "mongoose";
@@ -23,34 +25,39 @@ interface IHistory {
 
 export async function GET(req: Request): Promise<Response> {
   try {
+    //Checking the rate limit for the login endpoint
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+
+    const blocked = await protectRateLimit(historyLimiter, ip);
+
+    if (blocked) return blocked;
     await connectDB();
     const user = await protectRoute(req);
-    console.log("History user ID:", String(user._id));
 
-    const [documents, chatStats, chatCounts] =
-      await Promise.all([
-        Document.find({ user: user._id }).select("_id title"),
+    const { searchParams } = new URL(req.url);
 
-        Chat.aggregate<IchatStats>([
-          { $match: { user: user._id } },
-          {
-            $group: {
-              _id: "$document",
-              chatCount: { $sum: 1 },
-              lastChat: { $max: "$createdAt" },
-            },
+    const page = Math.max(1, Number(searchParams.get("page")) || 1);
+    const limit = Math.max(1, Number(searchParams.get("limit")) || 6);
+    const skip = (page - 1) * limit;
+
+    const [documents, chatStats, chatCounts, documentCounts] = await Promise.all([
+      Document.find({ user: user._id }).select("_id title").skip(skip).limit(limit).lean(),
+
+      Chat.aggregate<IchatStats>([
+        { $match: { user: user._id } },
+        {
+          $group: {
+            _id: "$document",
+            chatCount: { $sum: 1 },
+            lastChat: { $max: "$createdAt" },
           },
-        ]),
+        },
+      ]),
 
-        Chat.countDocuments({ user: user._id }),
-      ]);
-      console.log({
-        documents: documents.length,
-        chatStats: chatStats.length,
-        chatCounts,
-      });
-    const documentCounts = documents.length;
+      Chat.countDocuments({ user: user._id }),
 
+      Document.countDocuments({ user: user._id }),
+    ]);
 
     const statsByDocument = new Map<string, IchatStats>(
       chatStats.map((stat) => [String(stat._id), stat]),
@@ -67,7 +74,13 @@ export async function GET(req: Request): Promise<Response> {
     });
 
     return Response.json(
-      { history, chatCounts, documentCounts },
+      {
+        history,
+        chatCounts,
+        documentCounts,
+        historyCurrentPage: page,
+        historyTotalPages: Math.ceil(documentCounts / limit),
+      },
       { status: 200 },
     );
   } catch (error) {

@@ -1,5 +1,8 @@
 import { memo, useState } from "react";
+import { LuLoaderCircle, LuTrash2 } from "react-icons/lu";
+import { documentStore } from "@/store/documentStore";
 import PdfViewerModal from "./PdfViewerModal";
+import { motion } from "motion/react";
 
 export interface IDocumentCard {
   _id: string;
@@ -15,55 +18,43 @@ interface DocumentProps {
 
 const Documents = memo(function Documents({ doc }: DocumentProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const { deleteDocument, deletingDocumentId } = documentStore();
   const [selectedDocument, setSelectedDocument] =
     useState<IDocumentCard | null>(null);
+
+  const isDeleting = deletingDocumentId === doc._id;
 
   const handleView = (doc: IDocumentCard) => {
     setSelectedDocument(doc);
     setIsOpen(true);
   };
 
+  const handleDelete = async (documentId: string) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this document? This will also permanently delete its associated chat history and indexed data.",
+    );
+
+    if (!confirmed) return;
+
+    await deleteDocument(documentId);
+  };
+
   return (
     <>
-      <div
-        className="
-    group relative overflow-hidden
-    rounded-2xl
-    border border-zinc-800/80
-    bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950
-    p-5
-    shadow-lg shadow-black/10
-    transition-all duration-300
-    hover:-translate-y-1
-    hover:border-blue-500/50
-    hover:shadow-xl hover:shadow-blue-500/5
-  "
+      <motion.div
+        initial={{ opacity: 0, y: 50 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.6 }}
+        className="group relative overflow-hidden rounded-2xl border border-zinc-800/80 bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950 p-5 shadow-lg shadow-black/10 transition-all duration-300 hover:-translate-y-1 hover:border-blue-500/50 hover:shadow-xl hover:shadow-blue-500/5"
       >
         {/* Subtle glow */}
-        <div
-          className="
-      pointer-events-none absolute -right-16 -top-16
-      h-32 w-32 rounded-full
-      bg-blue-500/10 blur-3xl
-      transition-all duration-500
-      group-hover:bg-blue-500/20
-    "
-        />
+        <div className="pointer-events-none absolute -top-16 -right-16 h-32 w-32 rounded-full bg-blue-500/10 blur-3xl transition-all duration-500 group-hover:bg-blue-500/20" />
 
         {/* Header */}
         <div className="relative flex items-start justify-between">
           {/* PDF Icon */}
-          <div
-            className="
-        flex h-12 w-12 items-center justify-center
-        rounded-xl
-        border border-zinc-700/70
-        bg-zinc-800/80
-        shadow-inner
-        transition-transform duration-300
-        group-hover:scale-105
-      "
-          >
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-zinc-700/70 bg-zinc-800/80 shadow-inner transition-transform duration-300 group-hover:scale-105">
             <svg
               className="h-6 w-6 text-red-400"
               viewBox="0 0 24 24"
@@ -83,16 +74,7 @@ const Documents = memo(function Documents({ doc }: DocumentProps) {
           </div>
 
           {/* File type */}
-          <span
-            className="
-        rounded-full
-        border border-blue-500/20
-        bg-blue-500/10
-        px-3 py-1
-        text-[11px] font-medium
-        tracking-wide text-blue-400
-      "
-          >
+          <span className="rounded-full border border-blue-500/20 bg-blue-500/10 px-3 py-1 text-[11px] font-medium tracking-wide text-blue-400">
             PDF
           </span>
         </div>
@@ -100,13 +82,7 @@ const Documents = memo(function Documents({ doc }: DocumentProps) {
         {/* Title */}
         <div className="relative mt-5">
           <h3
-            className="
-        truncate
-        text-base font-semibold
-        text-zinc-100
-        transition-colors
-        group-hover:text-white
-      "
+            className="truncate text-base font-semibold text-zinc-100 transition-colors group-hover:text-white"
             title={doc.title}
           >
             {doc.title}
@@ -117,16 +93,7 @@ const Documents = memo(function Documents({ doc }: DocumentProps) {
 
         {/* Metadata */}
         <div className="relative mt-5 flex flex-wrap gap-2">
-          <div
-            className="
-        inline-flex items-center gap-1.5
-        rounded-lg
-        border border-zinc-800
-        bg-zinc-800/50
-        px-2.5 py-1.5
-        text-xs text-zinc-400
-      "
-          >
+          <div className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-800/50 px-2.5 py-1.5 text-xs text-zinc-400">
             <svg
               className="h-3.5 w-3.5"
               fill="none"
@@ -149,16 +116,7 @@ const Documents = memo(function Documents({ doc }: DocumentProps) {
             {doc.pageCount} {doc.pageCount === 1 ? "Page" : "Pages"}
           </div>
 
-          <div
-            className="
-        inline-flex items-center gap-1.5
-        rounded-lg
-        border border-zinc-800
-        bg-zinc-800/50
-        px-2.5 py-1.5
-        text-xs text-zinc-400
-      "
-          >
+          <div className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-800/50 px-2.5 py-1.5 text-xs text-zinc-400">
             <svg
               className="h-3.5 w-3.5"
               fill="none"
@@ -180,47 +138,43 @@ const Documents = memo(function Documents({ doc }: DocumentProps) {
         {/* Divider */}
         <div className="my-5 h-px bg-zinc-800/80" />
         {/* Action */}
-        <button
-          onClick={() => handleView(doc)}
-          className="
-      group/button
-      relative flex w-full items-center justify-center gap-2
-      overflow-hidden
-      rounded-xl
-      border border-zinc-700
-      bg-zinc-800/80
-      px-4 py-2.5
-      text-sm font-medium text-zinc-200
-      transition-all duration-300
-
-      hover:border-blue-500/40
-      hover:bg-blue-500/10
-      hover:text-blue-400
-
-      active:scale-[0.98]
-    "
-        >
-          <span>View Document</span>
-
-          <svg
-            className="
-        h-4 w-4
-        transition-transform duration-300
-        group-hover/button:translate-x-1
-      "
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
+        <div className="flex gap-2">
+          <button
+            onClick={() => handleView(doc)}
+            className="group/button relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl border border-zinc-700 bg-zinc-800/80 px-4 py-2.5 text-sm font-medium text-zinc-200 transition-all duration-300 hover:border-blue-500/40 hover:bg-blue-500/10 hover:text-blue-400 active:scale-[0.98]"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M9 5l7 7-7 7"
-            />
-          </svg>
-        </button>
-      </div>
+            <span>View Document</span>
+
+            <svg
+              className="h-4 w-4 transition-transform duration-300 group-hover/button:translate-x-1"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M9 5l7 7-7 7"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleDelete(doc._id)}
+            disabled={isDeleting}
+            aria-label={`Delete ${doc.title}`}
+            title="Delete document"
+            className="inline-flex shrink-0 items-center justify-center rounded-xl border border-red-500/25 bg-red-500/10 px-3 text-red-300 transition hover:border-red-400/50 hover:bg-red-500/20 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isDeleting ? (
+              <LuLoaderCircle className="animate-spin" size={18} />
+            ) : (
+              <LuTrash2 size={18} />
+            )}
+          </button>
+        </div>
+      </motion.div>
 
       <PdfViewerModal
         isOpen={isOpen}

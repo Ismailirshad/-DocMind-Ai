@@ -1,61 +1,52 @@
 export default function AdminSkeleton() {
   return (
-    <main className="min-h-screen bg-black text-white px-6 lg:px-8 py-6">
+    <main className="min-h-screen bg-black px-6 py-6 text-white lg:px-8">
       {/* Header */}
       <div className="mb-8 space-y-3">
-        <div className="h-9 w-48 rounded-lg bg-zinc-800 animate-pulse" />
-        <div className="h-4 w-72 rounded bg-zinc-900 animate-pulse" />
+        <div className="h-9 w-48 animate-pulse rounded-lg bg-zinc-800" />
+        <div className="h-4 w-72 animate-pulse rounded bg-zinc-900" />
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-5 mb-10">
+      <div className="mb-10 grid grid-cols-2 gap-5 sm:grid-cols-3">
         {Array.from({ length: 3 }).map((_, index) => (
-          <div
-            key={index}
-            className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6"
-          >
+          <div key={index} className="rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
             {/* Label */}
-            <div className="h-4 w-28 rounded bg-zinc-800 animate-pulse" />
+            <div className="h-4 w-28 animate-pulse rounded bg-zinc-800" />
 
             {/* Number */}
-            <div className="h-9 w-20 rounded bg-zinc-800 animate-pulse mt-3" />
+            <div className="mt-3 h-9 w-20 animate-pulse rounded bg-zinc-800" />
           </div>
         ))}
       </div>
 
       {/* Users */}
-      <div className="grid md:grid-cols-2 gap-6">
+      <div className="grid gap-6 md:grid-cols-2">
         {Array.from({ length: 6 }).map((_, index) => (
-          <div
-            key={index}
-            className="rounded-3xl border border-zinc-800 bg-zinc-900 p-6"
-          >
+          <div key={index} className="rounded-3xl border border-zinc-800 bg-zinc-900 p-6">
             {/* User */}
             <div className="flex items-center gap-4">
               {/* Avatar */}
-              <div className="h-16 w-16 rounded-full bg-zinc-800 animate-pulse shrink-0" />
+              <div className="h-16 w-16 shrink-0 animate-pulse rounded-full bg-zinc-800" />
 
               <div className="space-y-2">
                 {/* Name */}
-                <div className="h-5 w-32 rounded bg-zinc-800 animate-pulse" />
+                <div className="h-5 w-32 animate-pulse rounded bg-zinc-800" />
 
                 {/* Email */}
-                <div className="h-4 w-48 rounded bg-zinc-800 animate-pulse" />
+                <div className="h-4 w-48 animate-pulse rounded bg-zinc-800" />
               </div>
             </div>
 
             {/* User Stats */}
-            <div className="grid grid-cols-3 gap-4 mt-8">
+            <div className="mt-8 grid grid-cols-3 gap-4">
               {Array.from({ length: 3 }).map((_, statIndex) => (
-                <div
-                  key={statIndex}
-                  className="rounded-xl bg-zinc-800/50 p-4 text-center"
-                >
+                <div key={statIndex} className="rounded-xl bg-zinc-800/50 p-4 text-center">
                   {/* Label */}
-                  <div className="h-3 w-16 mx-auto rounded bg-zinc-700 animate-pulse" />
+                  <div className="mx-auto h-3 w-16 animate-pulse rounded bg-zinc-700" />
 
                   {/* Number */}
-                  <div className="h-8 w-12 mx-auto rounded bg-zinc-700 animate-pulse mt-3" />
+                  <div className="mx-auto mt-3 h-8 w-12 animate-pulse rounded bg-zinc-700" />
                 </div>
               ))}
             </div>

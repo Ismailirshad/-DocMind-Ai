@@ -6,6 +6,7 @@ export interface IDocument {
   title: string;
   category: string;
   pdfUrl: string;
+  cloudinaryPublicId: string;
   extractedText?: string;
   pageCount: number;
   createdAt: Date;
@@ -34,7 +35,10 @@ const documentSchema = new mongoose.Schema<IDocument>(
       type: String,
       required: true,
     },
-
+    cloudinaryPublicId: {
+      type: String,
+      required: true,
+    },
     extractedText: {
       type: String,
       default: "",
@@ -49,7 +53,8 @@ const documentSchema = new mongoose.Schema<IDocument>(
   },
 );
 
-documentSchema.index({ user: 1,  createdAt: -1 });
+documentSchema.index({ user: 1, createdAt: -1 });
 const Document =
-  (mongoose.models.Document as Model<IDocument>) || mongoose.model<IDocument>("Document", documentSchema);
+  (mongoose.models.Document as Model<IDocument>) ||
+  mongoose.model<IDocument>("Document", documentSchema);
 export default Document;

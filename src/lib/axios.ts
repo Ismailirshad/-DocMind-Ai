@@ -30,11 +30,7 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config as RetryConfig | undefined;
 
-    if (
-      error.response?.status !== 401 ||
-      !originalRequest ||
-      originalRequest._retry
-    ) {
+    if (error.response?.status !== 401 || !originalRequest || originalRequest._retry) {
       return Promise.reject(error);
     }
 
@@ -58,8 +54,7 @@ api.interceptors.response.use(
         accessToken: newAccessToken,
       });
 
-      originalRequest.headers.Authorization =
-        `Bearer ${newAccessToken}`;
+      originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
 
       return api(originalRequest);
     } catch (refreshError) {

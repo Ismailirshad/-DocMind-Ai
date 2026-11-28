@@ -4,15 +4,26 @@ import { formatDistanceToNow } from "date-fns";
 import HistorySkeleton from "@/components/skeltones/HistorySkeleton";
 import Link from "next/link";
 import { chatStore } from "@/store/chatStore";
+import Pagination from "@/components/Pagination";
+import { motion } from "motion/react";
 
 export default function HistoryPage() {
   const [searchChat, setSearchChat] = useState("");
 
-  const { getHistory, history, documentsCount, loading, chatCount } =
-    chatStore();
+  const {
+    getHistory,
+    history,
+    documentsCount,
+    loading,
+    chatCount,
+    historyCurrentPage,
+    historyTotalPages,
+  } = chatStore();
+
+  const LIMIT = 6;
 
   useEffect(() => {
-    getHistory();
+    getHistory(1, LIMIT);
   }, [getHistory]);
 
   const displayHistory = history.filter((chat) =>
@@ -21,7 +32,7 @@ export default function HistoryPage() {
 
   if (loading) return <HistorySkeleton />;
   return (
-    <main className="min-h-screen w-full max-w-7xl px-6 py-6 mx-auto text-white text-sm bg-black md:text-base lg:px-8">
+    <main className="mx-auto min-h-screen w-full max-w-7xl bg-black px-6 pt-6 pb-28 text-sm text-white md:text-base lg:px-8">
       {/* Header */}
       <div className="mb-10 px-10 sm:px-18 lg:px-0">
         <h1 className="text-2xl font-bold md:text-4xl">Chat History</h1>
@@ -39,75 +50,31 @@ export default function HistoryPage() {
             setSearchChat(e.target.value)
           }
           placeholder="Search conversations..."
-          className="w-full px-4 py-4 bg-zinc-900 border border-zinc-800 rounded-xl outline-none focus:border-blue-500"
+          className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-4 outline-none focus:border-blue-500"
         />
       </div>
 
       {/* Stats */}
       {!loading && !searchChat.trim() && (
-        <div
-          className="
-    grid
-    grid-cols-1
-    sm:grid-cols-3
-    gap-4
-    sm:gap-5
-    mb-8
-  "
-        >
+        <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
           {/* Total Chats */}
-          <div
-            className="
-      group relative overflow-hidden
-      rounded-2xl
-      border border-zinc-800/80
-      bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950
-      p-5
-      shadow-lg shadow-black/10
-      transition-all duration-300
-      hover:-translate-y-1
-      hover:border-blue-500/40
-      hover:shadow-xl hover:shadow-blue-500/5
-    "
-          >
-            <div
-              className="
-        pointer-events-none absolute
-        -right-10 -top-10
-        h-24 w-24
-        rounded-full
-        bg-blue-500/10
-        blur-3xl
-        transition-all duration-500
-        group-hover:bg-blue-500/20
-      "
-            />
+          <div className="group relative overflow-hidden rounded-2xl border border-zinc-800/80 bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950 p-5 shadow-lg shadow-black/10 transition-all duration-300 hover:-translate-y-1 hover:border-blue-500/40 hover:shadow-xl hover:shadow-blue-500/5">
+            <div className="pointer-events-none absolute -top-10 -right-10 h-24 w-24 rounded-full bg-blue-500/10 blur-3xl transition-all duration-500 group-hover:bg-blue-500/20" />
 
             <div className="relative flex items-center justify-between gap-4">
               <div>
-                <p className="text-xs sm:text-sm font-medium text-zinc-400">
+                <p className="text-xs font-medium text-zinc-400 sm:text-sm">
                   Total Chats
                 </p>
 
-                <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
+                <h2 className="mt-2 text-2xl font-bold tracking-tight text-zinc-100 sm:text-3xl">
                   {chatCount}
                 </h2>
 
                 <p className="mt-1 text-xs text-zinc-500">AI conversations</p>
               </div>
 
-              <div
-                className="
-          flex h-11 w-11 sm:h-12 sm:w-12 shrink-0
-          items-center justify-center
-          rounded-xl
-          border border-blue-500/20
-          bg-blue-500/10
-          text-blue-400
-          transition-transform duration-300
-          group-hover:scale-105
-        "
-              >
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/10 text-blue-400 transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:w-12">
                 <svg
                   className="h-5 w-5 sm:h-6 sm:w-6"
                   fill="none"
@@ -133,58 +100,23 @@ export default function HistoryPage() {
           </div>
 
           {/* Total Documents */}
-          <div
-            className="
-      group relative overflow-hidden
-      rounded-2xl
-      border border-zinc-800/80
-      bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950
-      p-5
-      shadow-lg shadow-black/10
-      transition-all duration-300
-      hover:-translate-y-1
-      hover:border-emerald-500/40
-      hover:shadow-xl hover:shadow-emerald-500/5
-    "
-          >
-            <div
-              className="
-        pointer-events-none absolute
-        -right-10 -top-10
-        h-24 w-24
-        rounded-full
-        bg-emerald-500/10
-        blur-3xl
-        transition-all duration-500
-        group-hover:bg-emerald-500/20
-      "
-            />
+          <div className="group relative overflow-hidden rounded-2xl border border-zinc-800/80 bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950 p-5 shadow-lg shadow-black/10 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-500/40 hover:shadow-xl hover:shadow-emerald-500/5">
+            <div className="pointer-events-none absolute -top-10 -right-10 h-24 w-24 rounded-full bg-emerald-500/10 blur-3xl transition-all duration-500 group-hover:bg-emerald-500/20" />
 
             <div className="relative flex items-center justify-between gap-4">
               <div>
-                <p className="text-xs sm:text-sm font-medium text-zinc-400">
+                <p className="text-xs font-medium text-zinc-400 sm:text-sm">
                   Total Documents
                 </p>
 
-                <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
+                <h2 className="mt-2 text-2xl font-bold tracking-tight text-zinc-100 sm:text-3xl">
                   {documentsCount}
                 </h2>
 
                 <p className="mt-1 text-xs text-zinc-500">Uploaded documents</p>
               </div>
 
-              <div
-                className="
-          flex h-11 w-11 sm:h-12 sm:w-12 shrink-0
-          items-center justify-center
-          rounded-xl
-          border border-emerald-500/20
-          bg-emerald-500/10
-          text-emerald-400
-          transition-transform duration-300
-          group-hover:scale-105
-        "
-              >
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-400 transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:w-12">
                 <svg
                   className="h-5 w-5 sm:h-6 sm:w-6"
                   fill="none"
@@ -211,40 +143,16 @@ export default function HistoryPage() {
           </div>
 
           {/* Messages */}
-          <div
-            className="
-      group relative overflow-hidden
-      rounded-2xl
-      border border-zinc-800/80
-      bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950
-      p-5
-      shadow-lg shadow-black/10
-      transition-all duration-300
-      hover:-translate-y-1
-      hover:border-violet-500/40
-      hover:shadow-xl hover:shadow-violet-500/5
-    "
-          >
-            <div
-              className="
-        pointer-events-none absolute
-        -right-10 -top-10
-        h-24 w-24
-        rounded-full
-        bg-violet-500/10
-        blur-3xl
-        transition-all duration-500
-        group-hover:bg-violet-500/20
-      "
-            />
+          <div className="group relative overflow-hidden rounded-2xl border border-zinc-800/80 bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950 p-5 shadow-lg shadow-black/10 transition-all duration-300 hover:-translate-y-1 hover:border-violet-500/40 hover:shadow-xl hover:shadow-violet-500/5">
+            <div className="pointer-events-none absolute -top-10 -right-10 h-24 w-24 rounded-full bg-violet-500/10 blur-3xl transition-all duration-500 group-hover:bg-violet-500/20" />
 
             <div className="relative flex items-center justify-between gap-4">
               <div>
-                <p className="text-xs sm:text-sm font-medium text-zinc-400">
+                <p className="text-xs font-medium text-zinc-400 sm:text-sm">
                   Messages
                 </p>
 
-                <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
+                <h2 className="mt-2 text-2xl font-bold tracking-tight text-zinc-100 sm:text-3xl">
                   {chatCount * 2}
                 </h2>
 
@@ -253,18 +161,7 @@ export default function HistoryPage() {
                 </p>
               </div>
 
-              <div
-                className="
-          flex h-11 w-11 sm:h-12 sm:w-12 shrink-0
-          items-center justify-center
-          rounded-xl
-          border border-violet-500/20
-          bg-violet-500/10
-          text-violet-400
-          transition-transform duration-300
-          group-hover:scale-105
-        "
-              >
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-violet-500/20 bg-violet-500/10 text-violet-400 transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:w-12">
                 <svg
                   className="h-5 w-5 sm:h-6 sm:w-6"
                   fill="none"
@@ -296,7 +193,7 @@ export default function HistoryPage() {
       {/* History List */}
       <div className="space-y-4">
         {!loading && displayHistory.length === 0 ? (
-          <div className="flex flex-col py-16 bg-zinc-900 border border-zinc-800 rounded-2xl items-center justify-center">
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-900 py-16">
             <div className="mb-4 text-6xl">🔍</div>
 
             <h2 className="text-2xl font-semibold">No history found</h2>
@@ -309,50 +206,21 @@ export default function HistoryPage() {
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 md:grid-cols-3">
             {displayHistory?.map((chat, index) => (
-              <div
+              <motion.div
                 key={index}
-                className="
-    group relative overflow-hidden
-    rounded-2xl
-    border border-zinc-800/80
-    bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950
-    p-5
-    shadow-lg shadow-black/10
-    transition-all duration-300
-    hover:-translate-y-1
-    hover:border-blue-500/40
-    hover:shadow-xl hover:shadow-blue-500/5
-  "
+                initial={{ opacity: 0, y: 50 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6 }}
+                className="group relative overflow-hidden rounded-2xl border border-zinc-800/80 bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950 p-5 shadow-lg shadow-black/10 transition-all duration-300 hover:-translate-y-1 hover:border-blue-500/40 hover:shadow-xl hover:shadow-blue-500/5"
               >
                 {/* Subtle background glow */}
-                <div
-                  className="
-      pointer-events-none absolute
-      -right-16 -top-16
-      h-32 w-32
-      rounded-full
-      bg-blue-500/10
-      blur-3xl
-      transition-all duration-500
-      group-hover:bg-blue-500/20
-    "
-                />
+                <div className="pointer-events-none absolute -top-16 -right-16 h-32 w-32 rounded-full bg-blue-500/10 blur-3xl transition-all duration-500 group-hover:bg-blue-500/20" />
 
                 {/* Header */}
                 <div className="relative flex items-start justify-between gap-4">
                   {/* Document icon */}
-                  <div
-                    className="
-        flex h-11 w-11 shrink-0
-        items-center justify-center
-        rounded-xl
-        border border-blue-500/20
-        bg-blue-500/10
-        text-blue-400
-        transition-transform duration-300
-        group-hover:scale-105
-      "
-                  >
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/10 text-blue-400 transition-transform duration-300 group-hover:scale-105">
                     <svg
                       className="h-5 w-5"
                       fill="none"
@@ -376,17 +244,7 @@ export default function HistoryPage() {
                   </div>
 
                   {/* Chat indicator */}
-                  <span
-                    className="
-        inline-flex items-center gap-1.5
-        rounded-full
-        border border-violet-500/20
-        bg-violet-500/10
-        px-2.5 py-1
-        text-[11px] font-medium
-        text-violet-400
-      "
-                  >
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/20 bg-violet-500/10 px-2.5 py-1 text-[11px] font-medium text-violet-400">
                     <span className="h-1.5 w-1.5 rounded-full bg-violet-400" />
                     AI Chat
                   </span>
@@ -395,15 +253,7 @@ export default function HistoryPage() {
                 {/* Document title */}
                 <div className="relative mt-5">
                   <h2
-                    className="
-        line-clamp-2
-        min-h-[3.5rem]
-        text-lg font-semibold
-        leading-7
-        text-zinc-100
-        transition-colors
-        group-hover:text-white
-      "
+                    className="line-clamp-2 min-h-[3.5rem] text-lg leading-7 font-semibold text-zinc-100 transition-colors group-hover:text-white"
                     title={chat?._id?.title}
                   >
                     {chat?._id?.title}
@@ -455,8 +305,8 @@ export default function HistoryPage() {
                     <span>
                       {chat.lastChat
                         ? formatDistanceToNow(new Date(chat.lastChat), {
-                          addSuffix: true,
-                        })
+                            addSuffix: true,
+                          })
                         : "No activity yet"}
                     </span>
                   </div>
@@ -468,32 +318,12 @@ export default function HistoryPage() {
                 {/* Continue button */}
                 <Link
                   href={`/?documentId=${chat._id._id}`}
-                  className="
-      group/button
-      relative flex w-full
-      items-center justify-center gap-2
-      overflow-hidden
-      rounded-xl
-      border border-blue-500/20
-      bg-blue-600/90
-      px-4 py-2.5
-      text-sm font-medium
-      text-white
-      shadow-lg shadow-blue-500/10
-      transition-all duration-300
-      hover:bg-blue-500
-      hover:shadow-xl hover:shadow-blue-500/20
-      active:scale-[0.98]
-    "
+                  className="group/button relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl border border-blue-500/20 bg-blue-600/90 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-blue-500/10 transition-all duration-300 hover:bg-blue-500 hover:shadow-xl hover:shadow-blue-500/20 active:scale-[0.98]"
                 >
                   <span>Continue Chat</span>
 
                   <svg
-                    className="
-        h-4 w-4
-        transition-transform duration-300
-        group-hover/button:translate-x-1
-      "
+                    className="h-4 w-4 transition-transform duration-300 group-hover/button:translate-x-1"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -508,23 +338,15 @@ export default function HistoryPage() {
                 </Link>
 
                 {/* Bottom accent */}
-                <div
-                  className="
-      absolute bottom-0 left-0
-      h-[2px] w-0
-      bg-blue-500
-      transition-all duration-500
-      group-hover:w-full
-    "
-                />
-              </div>
+                <div className="absolute bottom-0 left-0 h-[2px] w-0 bg-blue-500 transition-all duration-500 group-hover:w-full" />
+              </motion.div>
             ))}
           </div>
         )}
       </div>
 
       {/* Empty State Example */}
-      <div className="hidden flex-col py-32 items-center justify-center">
+      <div className="hidden flex-col items-center justify-center py-32">
         <div className="mb-5 text-7xl">💬</div>
 
         <p className="mt-2 text-zinc-400">
@@ -532,6 +354,14 @@ export default function HistoryPage() {
             ? `No conversations match "${searchChat}"`
             : "Upload a document and start chatting with AI."}
         </p>
+      </div>
+
+      <div className="fixed right-0 bottom-0 left-0 z-40 flex justify-center border-t border-zinc-800 bg-black/90 py-3 backdrop-blur-md">
+        <Pagination
+          currentPage={historyCurrentPage}
+          totalPages={historyTotalPages}
+          onPageChange={(page) => getHistory(page, LIMIT)}
+        />
       </div>
     </main>
   );

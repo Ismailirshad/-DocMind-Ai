@@ -8,25 +8,30 @@ import pdfParse from "pdf-parse/lib/pdf-parse";
 import DocumentChunk from "@/models/DocumentChunk";
 import { splitTextIntoChunks } from "@/lib/chunking";
 import { generateEmbedding } from "@/lib/embedding";
+import { protectRateLimit } from "@/lib/protectRateLimit";
+import { uploadLimiter } from "@/lib/ratelimit";
 
 export async function POST(req: Request): Promise<Response> {
   try {
+    //Checking the rate limit for the login endpoint
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+
+    const blocked = await protectRateLimit(uploadLimiter, ip);
+
+    if (blocked) return blocked;
+
+    const MAX_TEXT_LENGTH = 500000;
+
     await connectDB();
     const user = await protectRoute(req);
     const formData = await req.formData();
 
-    const title = formData.get("title")
-    const category = formData.get("category")
-    const file = formData.get("file")
+    const title = formData.get("title");
+    const category = formData.get("category");
+    const file = formData.get("file");
 
-    if (typeof title !== "string" ||
-      typeof category !== "string" ||
-      !(file instanceof File)
-    ) {
-      return Response.json(
-        { message: "Required fields are missing or invalid" },
-        { status: 400 },
-      );
+    if (typeof title !== "string" || typeof category !== "string" || !(file instanceof File)) {
+      return Response.json({ message: "Required fields are missing or invalid" }, { status: 400 });
     }
 
     if (!title || !category || !file || file.size === 0) {
@@ -37,17 +42,11 @@ export async function POST(req: Request): Promise<Response> {
     }
 
     if (file.type !== "application/pdf") {
-      return Response.json(
-        { message: "Only PDF files are allowed" },
-        { status: 400 },
-      );
+      return Response.json({ message: "Only PDF files are allowed" }, { status: 400 });
     }
 
-    if (file.size > 10 * 1024 * 1024) {
-      return Response.json(
-        { message: "PDF file size must be less than 10 MB" },
-        { status: 400 },
-      );
+    if (file.size > 5 * 1024 * 1024) {
+      return Response.json({ message: "PDF file size must be less than 5 MB" }, { status: 400 });
     }
 
     const bytes = await file.arrayBuffer();
@@ -73,6 +72,24 @@ export async function POST(req: Request): Promise<Response> {
       );
     }
 
+    if (!extractedData.trim()) {
+      return Response.json(
+        {
+          message: "No readable text found in this PDF.",
+        },
+        { status: 400 },
+      );
+    }
+
+    if (extractedData.length > MAX_TEXT_LENGTH) {
+      return Response.json(
+        {
+          message: "PDF contains too much text. Please upload a smaller document.",
+        },
+        { status: 413 },
+      );
+    }
+
     const result = await new Promise<UploadApiResponse>((resolve, reject) => {
       cloudinary.uploader
         .upload_stream(
@@ -93,11 +110,14 @@ export async function POST(req: Request): Promise<Response> {
         .end(buffer);
     });
 
+    const cloudinaryPublicId = result.public_id;
+
     const document = await Document.create({
       user: user._id,
       title,
       category,
       pdfUrl: result.secure_url,
+      cloudinaryPublicId,
       extractedText: extractedData,
       pageCount,
     });
@@ -109,10 +129,7 @@ export async function POST(req: Request): Promise<Response> {
       // 2. Generate an embedding for each chunk
       const chunkDocuments = await Promise.all(
         chunks.map(async (chunk) => {
-          const embedding = await generateEmbedding(
-            chunk.content,
-            "RETRIEVAL_DOCUMENT"
-          );
+          const embedding = await generateEmbedding(chunk.content, "RETRIEVAL_DOCUMENT");
 
           return {
             document: document._id,
@@ -121,17 +138,8 @@ export async function POST(req: Request): Promise<Response> {
             embedding,
             chunkIndex: chunk.chunkIndex,
           };
-
-        })
+        }),
       );
-      if (!extractedData.trim()) {
-        return Response.json(
-          {
-            message: "No readable text found in this PDF.",
-          },
-          { status: 400 },
-        );
-      }
 
       // 3. Save all chunks and embeddings in MongoDB
       if (chunkDocuments.length > 0) {

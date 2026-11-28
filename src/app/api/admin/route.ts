@@ -36,17 +36,21 @@ export async function GET(req: Request) {
 
     const admin = user.role === "admin";
 
-    if (!admin)
-      return Response.json(
-        { message: "Only admin route accessed" },
-        { status: 500 },
-      );
+    if (!admin) return Response.json({ message: "Only admin route accessed" }, { status: 500 });
 
-    const [users, documentStats, chatStats]: [IUser[], IDocumentStats[], IChatStats[]] = await Promise.all([
-      User.find()
-        .select("name email role")
-        .sort({ createdAt: -1 })
-        .lean(),
+    const { searchParams } = new URL(req.url);
+
+    const page = Math.max(1, Number(searchParams.get("page")) || 1);
+    const limit = Math.max(1, Number(searchParams.get("limit")) || 4);
+    const skip = (page - 1) * limit;
+
+    const [users, documentStats, chatStats, totalUsers]: [
+      IUser[],
+      IDocumentStats[],
+      IChatStats[],
+      number,
+    ] = await Promise.all([
+      User.find().select("name email role").sort({ createdAt: -1 }).limit(limit).skip(skip).lean(),
 
       Document.aggregate([
         {
@@ -56,8 +60,8 @@ export async function GET(req: Request) {
             indexedPages: {
               $sum: { $ifNull: ["$pageCount", 0] },
             },
-          }
-        }
+          },
+        },
       ]),
 
       Chat.aggregate([
@@ -67,18 +71,15 @@ export async function GET(req: Request) {
             chatCount: { $sum: 1 },
           },
         },
-      ])
-    ])
+      ]),
+
+      User.countDocuments(),
+    ]);
 
     // Convert aggregation results into Maps for fast lookup.
-    const documentMap = new Map(
-      documentStats.map((item) => [item._id.toString(), item]),
-    );
+    const documentMap = new Map(documentStats.map((item) => [item._id.toString(), item]));
 
-    const chatMap = new Map(
-      chatStats.map((item) => [item._id.toString(), item]),
-    );
-
+    const chatMap = new Map(chatStats.map((item) => [item._id.toString(), item]));
 
     // Combine user data with their statistics.
     const usersData: IUsersData[] = users.map((user) => {
@@ -98,16 +99,9 @@ export async function GET(req: Request) {
       };
     });
 
-    const totalUsers = users.length;
-    const totalDocuments = documentStats.reduce(
-      (total, item) => total + item.documentCounts,
-      0,
-    );
+    const totalDocuments = documentStats.reduce((total, item) => total + item.documentCounts, 0);
 
-    const totalIndexedPages = documentStats.reduce(
-      (total, item) => total + item.indexedPages,
-      0,
-    );
+    const totalIndexedPages = documentStats.reduce((total, item) => total + item.indexedPages, 0);
 
     return Response.json(
       {
@@ -115,6 +109,8 @@ export async function GET(req: Request) {
         totalUsers,
         totalDocuments,
         totalIndexedPages,
+        currentPage: page,
+        totalPages: Math.ceil(totalUsers / limit),
       },
       { status: 200 },
     );

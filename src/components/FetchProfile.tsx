@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect } from "react";
@@ -16,11 +15,9 @@ export default function FetchProfile({ children }: FetchProfileProps) {
   const pathname = usePathname();
 
   useEffect(() => {
-    // if (pathname === "/auth") return;
-
     const checkUser = async () => {
       try {
-        // Check whether an access token already exists.
+        // Checking whether an access token already exists.
         const { accessToken } = userStore.getState();
 
         // Only refresh when there is no access token.
@@ -32,22 +29,25 @@ export default function FetchProfile({ children }: FetchProfileProps) {
           }
         }
 
-        // Verify the user using the access token.
+        // Verifying the user using the access token.
         await profile();
-
       } catch (error) {
         console.error("Please login", error);
       }
     };
 
     checkUser();
-  }, [ refresh, profile]);
+  }, [refresh, profile]);
 
   useEffect(() => {
-    if (pathname === "/auth") return;
     if (checkingAuth) return;
 
-    if (!user) {
+    if (pathname === "/auth" && user) {
+      router.replace("/");
+      return;
+    }
+
+    if (pathname !== "/auth" && !user) {
       router.replace("/auth");
     }
   }, [user, checkingAuth, pathname, router]);
@@ -58,7 +58,7 @@ export default function FetchProfile({ children }: FetchProfileProps) {
 
   if (checkingAuth || !user) {
     return (
-      <div className="flex items-center justify-center h-screen">
+      <div className="flex h-screen items-center justify-center">
         <MainLayoutSkeleton />
       </div>
     );

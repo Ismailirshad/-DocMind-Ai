@@ -1,4 +1,8 @@
 import connectDB from "@/lib/db";
+import sendEmail from "@/lib/emails/nodemailer";
+import { welcomeEmail } from "@/lib/emails/welcomeEmail";
+import { protectRateLimit } from "@/lib/protectRateLimit";
+import { registerLimiter } from "@/lib/ratelimit";
 import User from "@/models/User";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
@@ -11,40 +15,34 @@ interface RegisterBody {
 }
 export async function POST(req: Request) {
   try {
+    //Checking the rate limit for the login endpoint
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+
+    const blocked = await protectRateLimit(registerLimiter, ip);
+
+    if (blocked) return blocked;
+
     const body: RegisterBody = await req.json();
     const { name, email, password } = body;
 
-    
     if (!name || !email || !password) {
-      return Response.json(
-        { message: "All fields are required" },
-        { status: 400 },
-      );
+      return Response.json({ message: "All fields are required" }, { status: 400 });
     }
-    
+
     await connectDB();
 
     if (password.length < 6) {
-      return Response.json(
-        { message: "Password must be at least 6 characters" },
-        { status: 400 },
-      );
+      return Response.json({ message: "Password must be at least 6 characters" }, { status: 400 });
     }
 
     if (name.trim().length < 3) {
-      return Response.json(
-        { message: "Name must be at least 3 characters long" },
-        { status: 400 },
-      );
+      return Response.json({ message: "Name must be at least 3 characters long" }, { status: 400 });
     }
 
     //check if emails are valid: regex
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-      return Response.json(
-        { message: "Invalid email format" },
-        { status: 400 },
-      );
+      return Response.json({ message: "Invalid email format" }, { status: 400 });
     }
 
     // password validation : 1 uppercase, 1 lowercase, 1 number, 1 special character
@@ -61,10 +59,7 @@ export async function POST(req: Request) {
       );
     }
     if (!/[0-9]/.test(password)) {
-      return Response.json(
-        { message: "Password must contain at least 1 number" },
-        { status: 400 },
-      );
+      return Response.json({ message: "Password must contain at least 1 number" }, { status: 400 });
     }
     if (!/[!@#$%^&*(),.?":{}|<>_\-\\[\]\/+=~`]/.test(password)) {
       return Response.json(
@@ -74,8 +69,7 @@ export async function POST(req: Request) {
     }
 
     const userExists = await User.findOne({ email });
-    if (userExists)
-      return Response.json({ message: "User already exists" }, { status: 409 });
+    if (userExists) return Response.json({ message: "User already exists" }, { status: 409 });
 
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
@@ -85,13 +79,9 @@ export async function POST(req: Request) {
       expiresIn: "15m",
     });
 
-    const refreshToken = jwt.sign(
-      { id: user._id },
-      process.env.REFRESH_SECRET!,
-      {
-        expiresIn: "7d",
-      },
-    );
+    const refreshToken = jwt.sign({ id: user._id }, process.env.REFRESH_SECRET!, {
+      expiresIn: "7d",
+    });
 
     const response = NextResponse.json(
       {
@@ -113,13 +103,22 @@ export async function POST(req: Request) {
       sameSite: process.env.NODE_ENV == "production" ? "none" : "lax",
       maxAge: 60 * 60 * 24 * 7,
     });
+
+    await sendEmail(
+      user.email,
+      "Welcome to DocMind AI!",
+      welcomeEmail({
+        name: user.name,
+        appUrl: process.env.NEXT_PUBLIC_API_URL,
+      }),
+    );
+
     return response;
   } catch (error: unknown) {
     console.log("Error in User registration:", error);
     return Response.json(
       {
-        message:
-          error instanceof Error ? error.message : "Error in User registration",
+        message: error instanceof Error ? error.message : "Error in User registration",
       },
       { status: 500 },
     );
